@@ -42,10 +42,13 @@ class Network:
         serialiser = get_object(serialiser, Serialiser, "Serialiser",
                                 default_serialisers)
 
+        state_found = False
+
         # Loop through connections
         for c in self.connections:
             # Deserialize everthing relating to connection
             state = serialiser.deserialise_all(keys + (c,))
+            state_found = state_found or bool(state)
             
             # Set any variables in copnnectivity
             # **TODO** synapse
@@ -56,10 +59,15 @@ class Network:
         for p in self.populations:
             # Deserialize everthing relating to population
             state = serialiser.deserialise_all(keys + (p,))
+            state_found = state_found or bool(state)
 
             # Set any variables in neuron
             # **TODO** give error if variable was not found
             set_values(p.neuron, state)
+
+        # If calls to deserialise_all don't find anything
+        if not state_found:
+            raise RuntimeError(f"No checkpoint data found for keys {keys}")
 
     @staticmethod
     def _add_population(pop: Population):
