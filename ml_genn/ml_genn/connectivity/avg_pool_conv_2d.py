@@ -17,7 +17,8 @@ from pygenn import (create_sparse_connect_init_snippet,
                     init_sparse_connectivity, init_toeplitz_connectivity)
 from ..utils.connectivity import (get_conv_same_padding, get_param_2d,
                                   update_target_shape)
-from ..utils.value import is_value_array
+from ..utils.value import is_value_array, is_value_constant
+from ..initializers import Normal, Uniform
 
 
 genn_snippet = create_sparse_connect_init_snippet(
@@ -181,7 +182,22 @@ class AvgPoolConv2D(Connectivity):
             conv_padh = get_conv_same_padding(conv_ih, conv_kh, conv_sh)
             conv_padw = get_conv_same_padding(conv_iw, conv_kw, conv_sw)
 
-        scaled_weight = self.weight.flatten() / (pool_kh * pool_kw)
+        # Calculate scaled weight
+        pool_size = pool_kh * pool_kw
+        if is_value_array(self.weight):
+            scaled_weight = self.weight.flatten() / pool_size
+        elif is_value_constant(self.weight):
+            scaled_weight = self.weight / pool_size
+        elif isinstance(self.weight, Uniform):
+            scaled_weight = Uniform(self.weight.min / pool_size,
+                                    self.weight.max / pool_size)
+        elif isinstance(self.weight, Normal):
+            scaled_weight = Normal(self.weight.mean / pool_size,
+                                   self.weight.sd / pool_size)
+        else:
+            raise NotImplementedError(
+                f"AvgPoolConv2D connectivity does not support "
+                f"weights of type {type(self.weight).__name__}")
 
         # Build list of available matrix types, 
         # adding Toeplitz of constraints are met
