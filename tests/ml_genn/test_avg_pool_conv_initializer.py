@@ -26,29 +26,42 @@ def test_avg_pool_conv_2d_weight(weight, prefer_in_memory_connect, request):
     network = SequentialNetwork()
     with network:
         input = InputLayer(BinarySpikeInput(), (4, 4, 1))
-        output = Layer(AvgPoolConv2D(weight, filters=1, pool_size=2,
-                                     conv_size=1, flatten=True),
-                       IntegrateFire(v_thresh=np.float64(np.finfo(np.float32).max),
-                                     readout="var"))
+        output = Layer(
+            AvgPoolConv2D(
+                weight, filters=1, pool_size=2, conv_size=1, flatten=True
+            ),
+            IntegrateFire(
+                v_thresh=np.float64(np.finfo(np.float32).max), readout="var"
+            ),
+        )
 
-    compiler = InferenceCompiler(evaluate_timesteps=2,
-                                 prefer_in_memory_connect=prefer_in_memory_connect)
+    compiler = InferenceCompiler(
+        evaluate_timesteps=2, prefer_in_memory_connect=prefer_in_memory_connect
+    )
     compiled_net = compiler.compile(network, request.keywords.node.name)
 
     with compiled_net:
-        metrics, _ = compiled_net.evaluate({input: x}, {output: y_true},
-                                           "mean_square_error")
+        metrics, _ = compiled_net.evaluate(
+            {input: x}, {output: y_true}, "mean_square_error"
+        )
     assert metrics[output].result < 1e-03
+
 
 def test_avg_pool_conv_2d_unsupported_weight(request):
     """Check that Wrapper initializers raise NotImplementedError."""
     network = SequentialNetwork()
     with network:
         InputLayer(BinarySpikeInput(), (4, 4, 1))
-        Layer(AvgPoolConv2D(Wrapper("Constant", {"constant": 2.0}),
-                            filters=1, pool_size=2, conv_size=1,
-                            flatten=True),
-              IntegrateFire(readout="var"))
+        Layer(
+            AvgPoolConv2D(
+                Wrapper("Constant", {"constant": 2.0}),
+                filters=1,
+                pool_size=2,
+                conv_size=1,
+                flatten=True,
+            ),
+            IntegrateFire(readout="var"),
+        )
 
     compiler = InferenceCompiler(evaluate_timesteps=2)
     with pytest.raises(NotImplementedError):
