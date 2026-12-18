@@ -22,5 +22,8 @@ class Uniform(Initializer):
         return InitializerSnippet("Uniform",
                                   {"min": self.min, "max": self.max})
 
+    def get_scaled(self, scale: float) -> "Uniform":
+        return Uniform(self.min * scale, self.max * scale)
+
     def __repr__(self):
         return f"(Uniform) Min: {self.min}, Max: {self.max}"

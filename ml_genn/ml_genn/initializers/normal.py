@@ -22,5 +22,8 @@ class Normal(Initializer):
         return InitializerSnippet("Normal",
                                   {"mean": self.mean, "sd": self.sd})
 
+    def get_scaled(self, scale: float) -> "Normal":
+        return Normal(self.mean * scale, self.sd * scale)
+
     def __repr__(self):
         return f"(Normal) Mean: {self.mean}, Standard Deviation: {self.sd}"
